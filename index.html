@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medidor de Agua</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to bottom, #a0eaff, #ffffff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    h1 {
+      color: #0077aa;
+    }
+    #tank {
+      width: 150px;
+      height: 300px;
+      border: 4px solid #0077aa;
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+      margin: 20px;
+      background: #e0f7fa;
+    }
+    #water {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      background: blue;
+      transition: height 1s linear, background 0.5s;
+    }
+    #time {
+      font-size: 24px;
+      margin: 10px;
+    }
+    #liters {
+      font-size: 20px;
+      margin: 10px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 18px;
+      border: none;
+      border-radius: 10px;
+      background: #00bcd4;
+      color: white;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+    button:hover {
+      background: #0097a7;
+    }
+    #slider-container {
+      margin-top: 20px;
+      text-align: center;
+    }
+    #flowLabel {
+      font-size: 22px;
+      font-weight: bold;
+      color: #0077aa;
+      margin-bottom: 10px;
+    }
+    input[type=range] {
+      width: 300px;
+      -webkit-appearance: none;
+      height: 15px;
+      border-radius: 10px;
+      background: #cceeff;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #00bcd4;
+      cursor: pointer;
+      border: 2px solid #0077aa;
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #00bcd4;
+      cursor: pointer;
+      border: 2px solid #0077aa;
+    }
+  </style>
+</head>
+<body>
+  <h1>💧 Medidor de Agua</h1>
+  <div id="tank">
+    <div id="water"></div>
+  </div>
+  <div id="liters">1000 L</div>
+  <div id="time">50:00</div>
+  <button onclick="startSimulation()">Iniciar</button>
+
+  <div id="slider-container">
+    <div id="flowLabel">💧 Consumo actual: 20 L/min</div>
+    <input type="range" id="flowSlider" min="5" max="50" value="20">
+  </div>
+
+  <script>
+    let totalWater = 1000;
+    let water = 1000;
+    let totalTime = 50 * 60; // 50 minutos en segundos
+    let timeLeft = totalTime;
+    let timer;
+    let lastBeepLiters = 1000;
+
+    // consumo inicial (20 l/min)
+    let litersPerMinute = 20;
+    let consumptionPerSecond = litersPerMinute / 60;
+
+    const slider = document.getElementById("flowSlider");
+    const flowLabel = document.getElementById("flowLabel");
+
+    slider.addEventListener("input", () => {
+      litersPerMinute = parseInt(slider.value);
+      consumptionPerSecond = litersPerMinute / 60;
+      flowLabel.textContent = "💧 Consumo actual: " + litersPerMinute + " L/min";
+    });
+
+    function updateUI() {
+      // actualizar tanque
+      const percent = (water / totalWater) * 100;
+      const waterDiv = document.getElementById("water");
+      waterDiv.style.height = percent + "%";
+
+      if (percent > 50) {
+        waterDiv.style.background = "blue";
+      } else if (percent > 25) {
+        waterDiv.style.background = "yellow";
+      } else {
+        waterDiv.style.background = "red";
+      }
+
+      document.getElementById("liters").textContent = Math.round(water) + " L";
+
+      // actualizar tiempo
+      let min = Math.floor(timeLeft / 60);
+      let sec = timeLeft % 60;
+      document.getElementById("time").textContent =
+        String(min).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+
+      // beep cada 10 litros consumidos
+      if (Math.floor(lastBeepLiters / 10) !== Math.floor(water / 10)) {
+        beep();
+        lastBeepLiters = water;
+      }
+    }
+
+    function beep() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(800, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    }
+
+    function startSimulation() {
+      clearInterval(timer);
+      water = 1000;
+      timeLeft = totalTime;
+      lastBeepLiters = 1000;
+      updateUI();
+
+      timer = setInterval(() => {
+        if (water > 0 && timeLeft > 0) {
+          water -= consumptionPerSecond;
+          timeLeft--;
+
+          if (water < 0) water = 0;
+          updateUI();
+        } else {
+          clearInterval(timer);
+        }
+      }, 1000);
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
